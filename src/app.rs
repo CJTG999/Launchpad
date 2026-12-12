@@ -216,7 +216,7 @@ impl eframe::App for LaunchpadApp {
             });
 
         egui::TopBottomPanel::top("topbar")
-            .frame(egui::Frame::top_bottom_panel(&ctx.style()).inner_margin(egui::Margin::symmetric(26, 18)))
+            .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(26, 18)))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.heading(match self.page {
