@@ -10,8 +10,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: launchpad-${{ github.ref }}
@@ -19,7 +17,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows x64
+    name: Windows x64 installer
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -31,24 +29,29 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
-      - name: Build release executable
+      - name: Build Windows release executable
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Package Windows build
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compile installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/launchpad.exe dist/launchpad.exe
-          Compress-Archive -Path dist/launchpad.exe -DestinationPath launchpad-windows-x64.zip
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
+          & $iscc installer/launchpad.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
-      - name: Upload Windows artifact
+      - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: launchpad-windows-x64
-          path: launchpad-windows-x64.zip
+          name: launchpad-windows-x64-installer
+          path: dist/Launchpad-Setup.exe
           if-no-files-found: error
 
-      - name: Publish main-branch build as a prerelease
+      - name: Publish main-branch installer as a prerelease
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
@@ -57,55 +60,15 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Automatically generated Windows build from the `main` branch.
+            Automatically generated Windows installer from the `main` branch.
 
             Commit: `${{ github.sha }}`
 
-            This is a development build and may be unstable.
-          files: launchpad-windows-x64.zip
+            Run Launchpad-Setup.exe to install or update Launchpad.
+          files: dist/Launchpad-Setup.exe
 
-      - name: Attach Windows build to versioned GitHub Release
+      - name: Attach installer to versioned GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: launchpad-windows-x64.zip
-
-  wasm:
-    name: WebAssembly + GitHub Pages
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Rust with WebAssembly target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-
-      - name: Install Trunk
-        run: cargo install trunk --locked
-
-      - name: Build browser version
-        run: trunk build --release --public-url /Launchpad/
-
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy-pages:
-    name: Deploy GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: wasm
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          files: dist/Launchpad-Setup.exe
