@@ -328,9 +328,5 @@ fn configure_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
     style.spacing.item_spacing = egui::vec2(10.0, 8.0);
     style.visuals = egui::Visuals::dark();
-    style.visuals.window_rounding = egui::Rounding::same(12.0);
-    style.visuals.widgets.inactive.rounding = egui::Rounding::same(8.0);
-    style.visuals.widgets.hovered.rounding = egui::Rounding::same(8.0);
-    style.visuals.widgets.active.rounding = egui::Rounding::same(8.0);
     ctx.set_style(style);
 }
