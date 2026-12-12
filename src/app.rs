@@ -290,7 +290,7 @@ impl eframe::App for LaunchpadApp {
                             if self.page != Page::Home && letter != previous_letter {
                                 ui.add_space(9.0);
                                 ui.label(egui::RichText::new(&letter).size(12.0).strong().color(egui::Color32::from_rgb(110, 170, 255)));
-                                previous_letter = letter;
+                                previous_letter = letter.clone();
                             }
                             let target = self.apps[index].target.display().to_string();
                             let favorite = self.apps[index].favorite;
