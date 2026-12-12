@@ -1,8 +1,8 @@
 [package]
 name = "launchpad"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "A lightweight application launcher built with Rust and egui."
+description = "A lightweight Windows application launcher."
 license = "MIT"
 
 [dependencies]
@@ -10,10 +10,4 @@ eframe = { version = "0.33.3", default-features = false, features = ["default_fo
 egui = "0.33.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dirs = "6"
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Window"] }
