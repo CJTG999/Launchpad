@@ -162,6 +162,28 @@ impl eframe::App for LaunchpadApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_scan();
 
+        let keyboard_indices = self.filtered_indices();
+        for event in ctx.input(|input| input.events.clone()) {
+            if let egui::Event::Key { key, pressed: true, repeat: false, .. } = event {
+                match key {
+                    egui::Key::ArrowDown if !keyboard_indices.is_empty() => {
+                        self.selected = (self.selected + 1).min(keyboard_indices.len() - 1);
+                    }
+                    egui::Key::ArrowUp if !keyboard_indices.is_empty() => {
+                        self.selected = self.selected.saturating_sub(1);
+                    }
+                    egui::Key::Enter if self.page != Page::Settings => {
+                        if let Some(index) = keyboard_indices.get(self.selected) { self.launch(*index); }
+                    }
+                    egui::Key::Escape => {
+                        self.query.clear();
+                        self.page = Page::Home;
+                    }
+                    _ => {}
+                }
+            }
+        }
+
         egui::SidePanel::left("start_sidebar")
             .resizable(false)
             .exact_width(218.0)
@@ -189,7 +211,7 @@ impl eframe::App for LaunchpadApp {
                 ui.add_space(12.0);
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.add_space(12.0);
-                    ui.label(egui::RichText::new(if self.scanning { "  Scanning apps…" } else { format!("  {} apps found", self.apps.len()) }).small().weak());
+                    ui.label(egui::RichText::new(if self.scanning { "  Scanning apps…".to_owned() } else { format!("  {} apps found", self.apps.len()) }).small().weak());
                 });
             });
 
