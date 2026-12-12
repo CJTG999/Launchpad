@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows x64 installer
+    name: Windows x64 builds
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -31,6 +31,12 @@ jobs:
 
       - name: Build Windows release executable
         run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Prepare portable executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/launchpad.exe" "dist/Launchpad-Portable.exe"
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -51,7 +57,14 @@ jobs:
           path: dist/Launchpad-Setup.exe
           if-no-files-found: error
 
-      - name: Publish main-branch installer as a prerelease
+      - name: Upload portable executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: launchpad-windows-x64-portable
+          path: dist/Launchpad-Portable.exe
+          if-no-files-found: error
+
+      - name: Publish main-branch builds as a prerelease
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
@@ -60,15 +73,20 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Automatically generated Windows installer from the `main` branch.
+            Automatically generated Windows x64 builds from the `main` branch.
+
+            - `Launchpad-Setup.exe`: installer; installs Launchpad and adds shortcuts.
+            - `Launchpad-Portable.exe`: standalone executable; run it without installing.
 
             Commit: `${{ github.sha }}`
+          files: |
+            dist/Launchpad-Setup.exe
+            dist/Launchpad-Portable.exe
 
-            Run Launchpad-Setup.exe to install or update Launchpad.
-          files: dist/Launchpad-Setup.exe
-
-      - name: Attach installer to versioned GitHub Release
+      - name: Attach builds to versioned GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Launchpad-Setup.exe
+          files: |
+            dist/Launchpad-Setup.exe
+            dist/Launchpad-Portable.exe
