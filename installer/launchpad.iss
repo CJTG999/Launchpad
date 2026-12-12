@@ -24,7 +24,7 @@ CloseApplications=yes
 RestartApplications=no
 
 [Files]
-Source: "target\x86_64-pc-windows-msvc\release\launchpad.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\target\x86_64-pc-windows-msvc\release\launchpad.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Launchpad"; Filename: "{app}\{#AppExeName}"
