@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -70,10 +70,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Install Trunk
-        uses: cargo-bins/cargo-binstall@main
-
-      - name: Install Trunk binary
-        run: cargo binstall trunk --no-confirm
+        run: cargo install trunk --locked
 
       - name: Build browser version
         run: trunk build --release --public-url /Launchpad/
