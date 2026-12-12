@@ -1,6 +1,5 @@
 use crate::model::{AppConfig, AppEntry};
 
-#[cfg(not(target_arch = "wasm32"))]
 pub fn discover_apps(config: &AppConfig) -> Vec<AppEntry> {
     use serde::Deserialize;
     use std::{collections::HashSet, path::PathBuf, process::Command};
@@ -13,7 +12,6 @@ pub fn discover_apps(config: &AppConfig) -> Vec<AppEntry> {
         arguments: Option<String>,
     }
 
-    // Resolve all Start Menu shortcuts in one PowerShell process.
     let script = r#"
 $ErrorActionPreference = 'SilentlyContinue'
 $folders = @(
@@ -66,8 +64,7 @@ $items | ConvertTo-Json -Compress
         }
     }
 
-    let mut seen: HashSet<String> = apps
-        .iter()
+    let mut seen: HashSet<String> = apps.iter()
         .map(|app| app.target.to_string_lossy().to_lowercase())
         .collect();
 
@@ -86,26 +83,4 @@ $items | ConvertTo-Json -Compress
 
     apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     apps
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn discover_apps(_config: &AppConfig) -> Vec<AppEntry> {
-    // Browsers cannot enumerate or launch arbitrary locally installed programs.
-    // These web shortcuts demonstrate the browser build and can open websites.
-    [
-        ("Rust", "https://www.rust-lang.org/"),
-        ("GitHub", "https://github.com/"),
-        ("egui", "https://www.egui.rs/"),
-        ("MDN Web Docs", "https://developer.mozilla.org/"),
-        ("Wikipedia", "https://www.wikipedia.org/"),
-    ]
-    .into_iter()
-    .map(|(name, url)| AppEntry {
-        name: name.into(),
-        target: url.into(),
-        arguments: Vec::new(),
-        source: "Web shortcut".into(),
-        favorite: false,
-    })
-    .collect()
 }
